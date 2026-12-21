@@ -24,10 +24,18 @@ class RenameConversationUseCase:
     ) -> Conversation:
         """Rename a conversation owned by the requesting user."""
 
-        conversation = await self._repository.get_by_id(
-            conversation_id=conversation_id,
-            user_id=user_id,
-        )
+        try:
+            conversation = await self._repository.rename_for_user(
+                conversation_id=conversation_id,
+                user_id=user_id,
+                title=title,
+            )
+        except ValueError as exc:
+            raise AppException(
+                code="INVALID_CONVERSATION_TITLE",
+                message=str(exc),
+                status_code=422,
+            ) from exc
 
         if conversation is None:
             raise AppException(
@@ -36,13 +44,4 @@ class RenameConversationUseCase:
                 status_code=404,
             )
 
-        try:
-            conversation.rename(title)
-        except ValueError as exc:
-            raise AppException(
-                code="INVALID_CONVERSATION_TITLE",
-                message=str(exc),
-                status_code=422,
-            ) from exc
-
-        return await self._repository.update(conversation)
+        return conversation

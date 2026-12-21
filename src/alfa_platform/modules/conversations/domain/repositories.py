@@ -5,11 +5,12 @@ from alfa_platform.modules.conversations.domain.entities import Conversation
 
 
 class ConversationRepository(ABC):
-    """Abstract repository for conversation persistence."""
+    """Contract for conversation persistence operations."""
 
     @abstractmethod
     async def create(self, conversation: Conversation) -> Conversation:
-        """Save a new conversation."""
+        """Persist a new conversation."""
+        ...
 
     @abstractmethod
     async def get_by_id(
@@ -17,7 +18,8 @@ class ConversationRepository(ABC):
         conversation_id: UUID,
         user_id: UUID,
     ) -> Conversation | None:
-        """Get a conversation owned by a specific user."""
+        """Retrieve a conversation belonging to a specific user."""
+        ...
 
     @abstractmethod
     async def list_by_user(
@@ -26,16 +28,32 @@ class ConversationRepository(ABC):
         limit: int = 50,
         offset: int = 0,
     ) -> list[Conversation]:
-        """List conversations belonging to a user."""
+        """List conversations belonging to a specific user."""
+        ...
 
     @abstractmethod
-    async def update(self, conversation: Conversation) -> Conversation:
-        """Update an existing conversation."""
-
-    @abstractmethod
-    async def delete(
+    async def rename_for_user(
         self,
         conversation_id: UUID,
         user_id: UUID,
-    ) -> None:
-        """Delete a conversation owned by a specific user."""
+        title: str,
+    ) -> Conversation | None:
+        """Rename a conversation if it belongs to the specified user."""
+        ...
+
+    @abstractmethod
+    async def archive_for_user(
+        self,
+        conversation_id: UUID,
+        user_id: UUID,
+    ) -> Conversation | None:
+        """Archive a conversation if it belongs to the specified user."""
+        ...
+
+    @abstractmethod
+    async def delete_for_user(
+        self,
+        conversation_id: UUID,
+        user_id: UUID,
+    ) -> bool:
+        """Delete a conversation if it belongs to the specified user."""

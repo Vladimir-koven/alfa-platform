@@ -23,7 +23,7 @@ class ArchiveConversationUseCase:
     ) -> Conversation:
         """Archive a conversation owned by the requesting user."""
 
-        conversation = await self._repository.get_by_id(
+        conversation = await self._repository.archive_for_user(
             conversation_id=conversation_id,
             user_id=user_id,
         )
@@ -35,6 +35,4 @@ class ArchiveConversationUseCase:
                 status_code=404,
             )
 
-        conversation.archive()
-
-        return await self._repository.update(conversation)
+        return conversation

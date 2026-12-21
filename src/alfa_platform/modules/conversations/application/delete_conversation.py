@@ -22,19 +22,14 @@ class DeleteConversationUseCase:
     ) -> None:
         """Delete a conversation owned by the requesting user."""
 
-        conversation = await self._repository.get_by_id(
+        deleted = await self._repository.delete_for_user(
             conversation_id=conversation_id,
             user_id=user_id,
         )
 
-        if conversation is None:
+        if not deleted:
             raise AppException(
                 code="CONVERSATION_NOT_FOUND",
                 message="Conversation not found",
                 status_code=404,
             )
-
-        await self._repository.delete(
-            conversation_id=conversation_id,
-            user_id=user_id,
-        )

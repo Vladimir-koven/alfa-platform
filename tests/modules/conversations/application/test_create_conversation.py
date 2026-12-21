@@ -30,7 +30,7 @@ from alfa_platform.modules.conversations.domain.repositories import (
 
 
 class InMemoryConversationRepository(ConversationRepository):
-    """In-memory implementation for testing."""
+    """In-memory implementation of the conversation repository for tests."""
 
     def __init__(self) -> None:
         self.conversations: dict[UUID, Conversation] = {}
@@ -62,21 +62,48 @@ class InMemoryConversationRepository(ConversationRepository):
             for conversation in self.conversations.values()
             if conversation.user_id == user_id
         ]
+
         return conversations[offset : offset + limit]
 
-    async def update(self, conversation: Conversation) -> Conversation:
-        self.conversations[conversation.id] = conversation
-        return conversation
-
-    async def delete(
+    async def rename_for_user(
         self,
         conversation_id: UUID,
         user_id: UUID,
-    ) -> None:
+        title: str,
+    ) -> Conversation | None:
         conversation = await self.get_by_id(conversation_id, user_id)
 
-        if conversation is not None:
-            del self.conversations[conversation_id]
+        if conversation is None:
+            return None
+
+        conversation.rename(title)
+        return conversation
+
+    async def archive_for_user(
+        self,
+        conversation_id: UUID,
+        user_id: UUID,
+    ) -> Conversation | None:
+        conversation = await self.get_by_id(conversation_id, user_id)
+
+        if conversation is None:
+            return None
+
+        conversation.archive()
+        return conversation
+
+    async def delete_for_user(
+        self,
+        conversation_id: UUID,
+        user_id: UUID,
+    ) -> bool:
+        conversation = await self.get_by_id(conversation_id, user_id)
+
+        if conversation is None:
+            return False
+
+        del self.conversations[conversation_id]
+        return True
 
 
 def test_create_conversation_without_title() -> None:
