@@ -1,30 +1,22 @@
 from fastapi import FastAPI
-from pydantic import BaseModel
 
-from alfa_platform.config import get_settings
-
-settings = get_settings()
-
-app = FastAPI(
-    title=settings.app_name,
-    debug=settings.debug,
-)
+from alfa_platform.api.router import api_router
+from alfa_platform.core.config import get_settings
 
 
-class HealthResponse(BaseModel):
-    status: str
-    app_name: str
+def create_app() -> FastAPI:
+    """Create and configure FastAPI application."""
 
+    settings = get_settings()
 
-@app.get(
-    "/health",
-    response_model=HealthResponse,
-    tags=["Health"],
-)
-async def health_check() -> HealthResponse:
-    """Return application health status."""
-
-    return HealthResponse(
-        status="ok",
-        app_name=settings.app_name,
+    app = FastAPI(
+        title=settings.app_name,
+        debug=settings.debug,
     )
+
+    app.include_router(api_router)
+
+    return app
+
+
+app = create_app()
