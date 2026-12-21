@@ -1,13 +1,30 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+
 from alfa_platform.config import get_settings
 
+settings = get_settings()
 
-def main() -> None:
-    settings = get_settings()
-
-    print(f"Application: {settings.app_name}")
-    print(f"Environment: {settings.app_env}")
-    print(f"Debug: {settings.debug}")
+app = FastAPI(
+    title=settings.app_name,
+    debug=settings.debug,
+)
 
 
-if __name__ == "__main__":
-    main()
+class HealthResponse(BaseModel):
+    status: str
+    app_name: str
+
+
+@app.get(
+    "/health",
+    response_model=HealthResponse,
+    tags=["Health"],
+)
+async def health_check() -> HealthResponse:
+    """Return application health status."""
+
+    return HealthResponse(
+        status="ok",
+        app_name=settings.app_name,
+    )
