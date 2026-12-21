@@ -22,6 +22,26 @@ class Conversation:
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
+    def __post_init__(self) -> None:
+        """Validate conversation data after initialization."""
+
+        if self.title is not None:
+            self.title = self._normalize_title(self.title)
+
+    @staticmethod
+    def _normalize_title(title: str) -> str:
+        """Normalize and validate conversation title."""
+
+        normalized_title = title.strip()
+
+        if not normalized_title:
+            raise ValueError("Conversation title cannot be empty")
+
+        if len(normalized_title) > 200:
+            raise ValueError("Conversation title cannot exceed 200 characters")
+
+        return normalized_title
+
     def archive(self) -> None:
         """Archive the conversation."""
 
@@ -34,13 +54,5 @@ class Conversation:
     def rename(self, title: str) -> None:
         """Update conversation title."""
 
-        normalized_title = title.strip()
-
-        if not normalized_title:
-            raise ValueError("Conversation title cannot be empty")
-
-        if len(normalized_title) > 200:
-            raise ValueError("Conversation title cannot exceed 200 characters")
-
-        self.title = normalized_title
+        self.title = self._normalize_title(title)
         self.updated_at = datetime.now(UTC)

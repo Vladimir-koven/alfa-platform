@@ -111,10 +111,11 @@ def test_create_conversation_rejects_empty_title() -> None:
 
     try:
         asyncio.run(use_case.execute(user_id, title="   "))
-    except ValueError as exc:
-        assert str(exc) == "Conversation title cannot be empty"
+    except AppException as exc:
+        assert exc.code == "INVALID_CONVERSATION_TITLE"
+        assert exc.status_code == 422
     else:
-        raise AssertionError("Expected ValueError")
+        raise AssertionError("Expected AppException")
 
     assert repository.conversations == {}
 
@@ -193,10 +194,11 @@ def test_list_conversations_rejects_invalid_limit() -> None:
 
     try:
         asyncio.run(use_case.execute(user_id, limit=101))
-    except ValueError as exc:
-        assert str(exc) == "Limit must be between 1 and 100"
+    except AppException as exc:
+        assert exc.code == "INVALID_PAGINATION_LIMIT"
+        assert exc.status_code == 422
     else:
-        raise AssertionError("Expected ValueError")
+        raise AssertionError("Expected AppException")
 
 
 def test_list_conversations_rejects_negative_offset() -> None:
@@ -207,10 +209,11 @@ def test_list_conversations_rejects_negative_offset() -> None:
 
     try:
         asyncio.run(use_case.execute(user_id, offset=-1))
-    except ValueError as exc:
-        assert str(exc) == "Offset cannot be negative"
+    except AppException as exc:
+        assert exc.code == "INVALID_PAGINATION_OFFSET"
+        assert exc.status_code == 422
     else:
-        raise AssertionError("Expected ValueError")
+        raise AssertionError("Expected AppException")
 
 
 def test_archive_conversation() -> None:
