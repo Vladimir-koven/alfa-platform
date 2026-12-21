@@ -31,7 +31,6 @@ class ConversationModel(Base):
     user_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         nullable=False,
-        index=True,
     )
 
     title: Mapped[str | None] = mapped_column(
