@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,12 @@ class Settings(BaseSettings):
     app_name: str = "Alfa Platform"
     app_env: Literal["development", "testing", "production"] = "development"
     log_level: str = "INFO"
+
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = 5432
+    postgres_db: str = "alfa_platform"
+    postgres_user: str = "alfa_user"
+    postgres_password: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(
         env_file=".env",
