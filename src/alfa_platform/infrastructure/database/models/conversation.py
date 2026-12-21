@@ -45,6 +45,7 @@ class ConversationModel(Base):
             name="conversation_status",
             native_enum=False,
             length=20,
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
         ),
         nullable=False,
         default=ConversationStatus.ACTIVE,

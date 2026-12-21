@@ -51,6 +51,7 @@ class MessageModel(Base):
             name="message_role",
             native_enum=False,
             length=20,
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
         ),
         nullable=False,
     )
