@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,8 +8,8 @@ class Settings(BaseSettings):
     """Application configuration."""
 
     app_name: str = "Alfa Platform"
-    app_env: str = "development"
-    debug: bool = True
+    app_env: Literal["development", "testing", "production"] = "development"
+    log_level: str = "INFO"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -16,6 +17,12 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
+
+    @property
+    def debug(self) -> bool:
+        """Enable debug mode only during development."""
+
+        return self.app_env == "development"
 
 
 @lru_cache

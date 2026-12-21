@@ -1,7 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
+from loguru import logger
 from pydantic import BaseModel
-
-from alfa_platform.core.config import get_settings
 
 router = APIRouter()
 
@@ -18,10 +17,12 @@ class HealthResponse(BaseModel):
     response_model=HealthResponse,
     tags=["Health"],
 )
-async def health_check() -> HealthResponse:
+async def health_check(request: Request) -> HealthResponse:
     """Return application health status."""
 
-    settings = get_settings()
+    logger.info("Health check requested")
+
+    settings = request.app.state.settings
 
     return HealthResponse(
         status="ok",
