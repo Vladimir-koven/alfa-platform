@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from loguru import logger
@@ -13,6 +16,7 @@ from alfa_platform.core.exceptions.handlers import (
     validation_exception_handler,
 )
 from alfa_platform.core.logging import setup_logging
+from alfa_platform.infrastructure.database.session import Database
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,9 +31,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.app_env,
     )
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        database = Database(settings)
+        app.state.database = database
+
+        logger.info("Database engine initialized")
+
+        try:
+            yield
+        finally:
+            await database.dispose()
+            logger.info("Database engine disposed")
+
     app = FastAPI(
         title=settings.app_name,
         debug=settings.debug,
+        lifespan=lifespan,
     )
 
     app.state.settings = settings
