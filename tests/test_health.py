@@ -16,6 +16,7 @@ def create_test_settings(
         app_name=app_name,
         app_env=app_env,
         log_level="WARNING",
+        jwt_secret_key="test-only-secret-key-for-alfa-platform",
         _env_file=None,
     )
 
