@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import DateTime, Enum, Index, String, Uuid, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from alfa_platform.infrastructure.database.base import Base
@@ -30,6 +30,7 @@ class ConversationModel(Base):
 
     user_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
 

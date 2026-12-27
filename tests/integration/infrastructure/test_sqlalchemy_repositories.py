@@ -22,6 +22,15 @@ from alfa_platform.modules.conversations.infrastructure.repositories import (
 )
 
 
+async def create_test_user(session: AsyncSession) -> User:
+    repository = SQLAlchemyUserRepository(session)
+    user = User(
+        email=f"repo-{uuid4().hex}@example.com",
+        password_hash="test-password-hash",
+    )
+    return await repository.create(user)
+
+
 @pytest.fixture
 def anyio_backend() -> str:
     return "asyncio"
@@ -131,9 +140,10 @@ async def test_conversation_repository_creates_and_gets_conversation(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Repository test",
     )
 
@@ -141,14 +151,14 @@ async def test_conversation_repository_creates_and_gets_conversation(
 
     retrieved = await repository.get_by_id(
         conversation.id,
-        conversation.user_id,
+        user.id,
     )
 
     assert created.id == conversation.id
     assert created.title == "Repository test"
     assert retrieved is not None
     assert retrieved.id == conversation.id
-    assert retrieved.user_id == conversation.user_id
+    assert retrieved.user_id == user.id
 
 
 @pytest.mark.anyio
@@ -156,9 +166,11 @@ async def test_conversation_repository_rejects_another_owner(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
+    another_user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Private conversation",
     )
 
@@ -166,7 +178,7 @@ async def test_conversation_repository_rejects_another_owner(
 
     result = await repository.get_by_id(
         conversation.id,
-        uuid4(),
+        another_user.id,
     )
 
     assert result is None
@@ -177,29 +189,28 @@ async def test_conversation_repository_lists_only_user_conversations(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
-
-    user_id = uuid4()
-    another_user_id = uuid4()
+    user = await create_test_user(db_session)
+    another_user = await create_test_user(db_session)
 
     for index in range(3):
         await repository.create(
             Conversation(
-                user_id=user_id,
+                user_id=user.id,
                 title=f"Conversation {index}",
             )
         )
 
     await repository.create(
         Conversation(
-            user_id=another_user_id,
+            user_id=another_user.id,
             title="Another user's conversation",
         )
     )
 
-    result = await repository.list_by_user(user_id)
+    result = await repository.list_by_user(user.id)
 
     assert len(result) == 3
-    assert all(item.user_id == user_id for item in result)
+    assert all(item.user_id == user.id for item in result)
 
 
 @pytest.mark.anyio
@@ -207,23 +218,23 @@ async def test_conversation_repository_supports_pagination(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
-    user_id = uuid4()
+    user = await create_test_user(db_session)
 
     for index in range(5):
         await repository.create(
             Conversation(
-                user_id=user_id,
+                user_id=user.id,
                 title=f"Conversation {index}",
             )
         )
 
     first_page = await repository.list_by_user(
-        user_id,
+        user.id,
         limit=2,
         offset=0,
     )
     second_page = await repository.list_by_user(
-        user_id,
+        user.id,
         limit=2,
         offset=2,
     )
@@ -240,9 +251,10 @@ async def test_conversation_repository_renames_conversation(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Old title",
     )
 
@@ -250,7 +262,7 @@ async def test_conversation_repository_renames_conversation(
 
     result = await repository.rename_for_user(
         conversation.id,
-        conversation.user_id,
+        user.id,
         "New title",
     )
 
@@ -263,9 +275,11 @@ async def test_conversation_repository_cannot_rename_another_users_conversation(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
+    another_user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Original title",
     )
 
@@ -273,7 +287,7 @@ async def test_conversation_repository_cannot_rename_another_users_conversation(
 
     result = await repository.rename_for_user(
         conversation.id,
-        uuid4(),
+        another_user.id,
         "Unauthorized title",
     )
 
@@ -285,9 +299,10 @@ async def test_conversation_repository_archives_conversation(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Archive test",
     )
 
@@ -295,7 +310,7 @@ async def test_conversation_repository_archives_conversation(
 
     result = await repository.archive_for_user(
         conversation.id,
-        conversation.user_id,
+        user.id,
     )
 
     assert result is not None
@@ -307,9 +322,11 @@ async def test_conversation_repository_cannot_archive_another_users_conversation
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
+    another_user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Private conversation",
     )
 
@@ -317,7 +334,7 @@ async def test_conversation_repository_cannot_archive_another_users_conversation
 
     result = await repository.archive_for_user(
         conversation.id,
-        uuid4(),
+        another_user.id,
     )
 
     assert result is None
@@ -328,9 +345,10 @@ async def test_conversation_repository_deletes_conversation(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Delete test",
     )
 
@@ -338,12 +356,12 @@ async def test_conversation_repository_deletes_conversation(
 
     deleted = await repository.delete_for_user(
         conversation.id,
-        conversation.user_id,
+        user.id,
     )
 
     retrieved = await repository.get_by_id(
         conversation.id,
-        conversation.user_id,
+        user.id,
     )
 
     assert deleted is True
@@ -355,9 +373,11 @@ async def test_conversation_repository_cannot_delete_another_users_conversation(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
+    another_user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Private conversation",
     )
 
@@ -365,7 +385,7 @@ async def test_conversation_repository_cannot_delete_another_users_conversation(
 
     deleted = await repository.delete_for_user(
         conversation.id,
-        uuid4(),
+        another_user.id,
     )
 
     assert deleted is False
@@ -376,9 +396,10 @@ async def test_deleting_conversation_cascades_to_messages(
     db_session: AsyncSession,
 ) -> None:
     repository = SQLAlchemyConversationRepository(db_session)
+    user = await create_test_user(db_session)
 
     conversation = Conversation(
-        user_id=uuid4(),
+        user_id=user.id,
         title="Conversation with messages",
     )
 
@@ -397,7 +418,7 @@ async def test_deleting_conversation_cascades_to_messages(
 
     deleted = await repository.delete_for_user(
         conversation.id,
-        conversation.user_id,
+        user.id,
     )
 
     result = await db_session.execute(
@@ -406,3 +427,42 @@ async def test_deleting_conversation_cascades_to_messages(
 
     assert deleted is True
     assert result.scalar_one_or_none() is None
+
+
+@pytest.mark.anyio
+async def test_deleting_user_cascades_to_conversations_and_messages(
+    db_session: AsyncSession,
+) -> None:
+    user = await create_test_user(db_session)
+
+    conversation = Conversation(
+        user_id=user.id,
+        title="User cascade test",
+    )
+
+    conversation_repository = SQLAlchemyConversationRepository(db_session)
+    await conversation_repository.create(conversation)
+
+    message = MessageModel(
+        id=uuid4(),
+        conversation_id=conversation.id,
+        role=MessageRole.USER,
+        content="Message to be deleted",
+        metadata_={},
+    )
+
+    db_session.add(message)
+    await db_session.commit()
+
+    await db_session.execute(delete(UserModel).where(UserModel.id == user.id))
+    await db_session.commit()
+
+    remaining_conversations = await db_session.execute(
+        select(ConversationModel).where(ConversationModel.user_id == user.id)
+    )
+    remaining_messages = await db_session.execute(
+        select(MessageModel).where(MessageModel.conversation_id == conversation.id)
+    )
+
+    assert remaining_conversations.scalar_one_or_none() is None
+    assert remaining_messages.scalar_one_or_none() is None

@@ -42,6 +42,8 @@ services:
 
     volumes:
       - ./src:/app/src
+      - ./migrations:/app/migrations
+      - ./alembic.ini:/app/alembic.ini
 
     depends_on:
       postgres:
