@@ -21,4 +21,4 @@ RUN poetry install --only main --no-root --no-ansi
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn alfa_platform.main:app --host 0.0.0.0 --port 8000 --reload"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn alfa_platform.main:create_app --factory --host 0.0.0.0 --port 8000 --reload"]
