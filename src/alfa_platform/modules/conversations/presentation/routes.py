@@ -13,6 +13,9 @@ from alfa_platform.modules.conversations.application.archive_conversation import
 from alfa_platform.modules.conversations.application.create_conversation import (
     CreateConversationUseCase,
 )
+from alfa_platform.modules.conversations.application.create_message import (
+    CreateMessageUseCase,
+)
 from alfa_platform.modules.conversations.application.delete_conversation import (
     DeleteConversationUseCase,
 )
@@ -22,16 +25,22 @@ from alfa_platform.modules.conversations.application.get_conversation import (
 from alfa_platform.modules.conversations.application.list_conversations import (
     ListConversationsUseCase,
 )
+from alfa_platform.modules.conversations.application.list_messages import (
+    ListMessagesUseCase,
+)
 from alfa_platform.modules.conversations.application.rename_conversation import (
     RenameConversationUseCase,
 )
 from alfa_platform.modules.conversations.infrastructure.repositories import (
     SQLAlchemyConversationRepository,
+    SQLAlchemyMessageRepository,
 )
 from alfa_platform.modules.conversations.presentation.schemas import (
     ConversationCreateRequest,
     ConversationRenameRequest,
     ConversationResponse,
+    MessageCreateRequest,
+    MessageResponse,
 )
 
 router = APIRouter(
@@ -166,3 +175,51 @@ async def delete_conversation(
     )
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{conversation_id}/messages",
+    response_model=MessageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_message(
+    conversation_id: UUID,
+    data: MessageCreateRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> MessageResponse:
+    repository = SQLAlchemyMessageRepository(session)
+    use_case = CreateMessageUseCase(repository)
+
+    message = await use_case.execute(
+        conversation_id=conversation_id,
+        user_id=current_user.id,
+        content=data.content,
+        metadata=data.metadata,
+    )
+
+    return MessageResponse.model_validate(message)
+
+
+@router.get(
+    "/{conversation_id}/messages",
+    response_model=list[MessageResponse],
+)
+async def list_messages(
+    conversation_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[MessageResponse]:
+    repository = SQLAlchemyMessageRepository(session)
+    use_case = ListMessagesUseCase(repository)
+
+    messages = await use_case.execute(
+        conversation_id=conversation_id,
+        user_id=current_user.id,
+        limit=limit,
+        offset=offset,
+    )
+
+    return [MessageResponse.model_validate(message) for message in messages]

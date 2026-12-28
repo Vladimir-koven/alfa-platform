@@ -12,9 +12,11 @@ from alfa_platform.modules.conversations.domain.entities import (
     ConversationStatus,
 )
 from alfa_platform.modules.conversations.domain.message import Message
+from alfa_platform.modules.conversations.domain.message_repositories import (
+    MessageRepository,
+)
 from alfa_platform.modules.conversations.domain.repositories import (
     ConversationRepository,
-    MessageRepository,
 )
 
 

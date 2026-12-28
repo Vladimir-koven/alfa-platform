@@ -6,7 +6,7 @@ from alfa_platform.modules.conversations.domain.message import (
     Message,
     MessageRole,
 )
-from alfa_platform.modules.conversations.domain.repositories import (
+from alfa_platform.modules.conversations.domain.message_repositories import (
     MessageRepository,
 )
 

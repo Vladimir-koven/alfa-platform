@@ -2,7 +2,7 @@ from uuid import UUID
 
 from alfa_platform.core.exceptions import AppException
 from alfa_platform.modules.conversations.domain.message import Message
-from alfa_platform.modules.conversations.domain.repositories import (
+from alfa_platform.modules.conversations.domain.message_repositories import (
     MessageRepository,
 )
 

@@ -8,29 +8,19 @@ class MessageRepository(ABC):
     """Abstract repository for conversation messages."""
 
     @abstractmethod
-    async def create(self, message: Message) -> Message:
-        """Save a new message."""
-
-    @abstractmethod
-    async def get_by_id(
+    async def create_for_user(
         self,
-        message_id: UUID,
-        conversation_id: UUID,
+        message: Message,
+        user_id: UUID,
     ) -> Message | None:
-        """Get a message belonging to a specific conversation."""
+        """Create a message if the conversation belongs to the user."""
 
     @abstractmethod
-    async def list_by_conversation(
+    async def list_by_conversation_for_user(
         self,
         conversation_id: UUID,
+        user_id: UUID,
         limit: int = 50,
         offset: int = 0,
-    ) -> list[Message]:
-        """Get messages belonging to a conversation."""
-
-    @abstractmethod
-    async def delete_by_conversation(
-        self,
-        conversation_id: UUID,
-    ) -> None:
-        """Delete all messages belonging to a conversation."""
+    ) -> list[Message] | None:
+        """List messages if the conversation belongs to the user."""
